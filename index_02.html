@@ -1,0 +1,388 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>元素記号テスト</title>
+
+<style>
+body {
+    font-family: sans-serif;
+    background: #f0f0f0;
+    padding: 10px;
+}
+
+.box {
+    background: white;
+    max-width: 600px;
+    margin: auto;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+#question {
+    font-size: 24px;
+    margin-bottom: 20px;
+    min-height: 40px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    font-size: 20px;
+    box-sizing: border-box;
+}
+
+button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    font-size: 18px;
+}
+
+#result {
+    margin-top: 15px;
+    font-size: 22px;
+}
+</style>
+</head>
+<body>
+
+<div class="box">
+
+<h2>元素記号テスト</h2>
+
+<div id="question">準備中...</div>
+
+<input type="text" id="answer">
+
+<button id="checkBtn">答え合わせ</button>
+<button id="nextBtn">次の問題</button>
+
+<div id="result"></div>
+<div id="score"></div>
+<div id="best"></div>
+
+<h3>苦手問題ランキング</h3>
+<div id="weak"></div>
+
+<h3>学習履歴</h3>
+<div id="history"></div>
+
+</div>
+
+<script>
+
+var questions = [
+    {question:'水素の元素記号は？', answer:'H'},
+    {question:'酸素の元素記号は？', answer:'O'},
+    {question:'炭素の元素記号は？', answer:'C'},
+    {question:'窒素の元素記号は？', answer:'N'},
+    {question:'塩素の元素記号は？', answer:'Cl'},
+    {question:'硫黄の元素記号は？', answer:'S'},
+    {question:'ナトリウムの元素記号は？', answer:'Na'},
+    {question:'銅の元素記号は？', answer:'Cu'},
+    {question:'鉄の元素記号は？', answer:'Fe'},
+    {question:'銀の元素記号は？', answer:'Ag'},
+    {question:'ヘリウムの元素記号は？', answer:'He'},
+    {question:'ネオンの元素記号は？', answer:'Ne'},
+    {question:'アルミニウムの元素記号は？', answer:'Al'},
+    {question:'ケイ素の元素記号は？', answer:'Si'},
+    {question:'リンの元素記号は？', answer:'P'},
+    {question:'カリウムの元素記号は？', answer:'K'},
+    {question:'カルシウムの元素記号は？', answer:'Ca'},
+    {question:'亜鉛の元素記号は？', answer:'Zn'},
+    {question:'バリウムの元素記号は？', answer:'Ba'},
+    {question:'マグネシウムの元素記号は？', answer:'Mg'},
+
+    {question:'元素記号H', answer:'水素'},
+    {question:'元素記号O', answer:'酸素'},
+    {question:'元素記号C', answer:'炭素'},
+    {question:'元素記号N', answer:'窒素'},
+    {question:'元素記号Cl', answer:'塩素'},
+    {question:'元素記号S', answer:'硫黄'},
+    {question:'元素記号Na', answer:'ナトリウム'},
+    {question:'元素記号Cu', answer:'銅'},
+    {question:'元素記号Fe', answer:'鉄'},
+    {question:'元素記号Ag', answer:'銀'},
+    {question:'元素記号He', answer:'ヘリウム'},
+    {question:'元素記号Ne', answer:'ネオン'},
+    {question:'元素記号Al', answer:'アルミニウム'},
+    {question:'元素記号Si', answer:'ケイ素'},
+    {question:'元素記号P', answer:'リン'},
+    {question:'元素記号K', answer:'カリウム'},
+    {question:'元素記号Ca', answer:'カルシウム'},
+    {question:'元素記号Zn', answer:'亜鉛'},
+    {question:'元素記号Ba', answer:'バリウム'},
+    {question:'元素記号Mg', answer:'マグネシウム'}
+];
+
+var index = 0;
+
+function shuffleQuestions() {
+
+    for(var i = questions.length - 1; i > 0; i--) {
+
+        var j = Math.floor(Math.random() * (i + 1));
+
+        var temp = questions[i];
+
+        questions[i] = questions[j];
+
+        questions[j] = temp;
+    }
+}
+
+
+var score = 0;
+var total = 0;
+
+var bestScore = 0;
+var weakData = {};
+var historyData = [];
+
+function showQuestion() {
+
+    document.getElementById('question').textContent = questions[index].question;
+
+    document.getElementById('answer').value = '';
+
+    document.getElementById('result').textContent = '';
+}
+
+function checkAnswer() {
+
+    var user =
+    document.getElementById('answer').value;
+
+    total++;
+
+if(user.toLowerCase() ==
+   questions[index].answer.toLowerCase()) {
+
+    score++;
+
+    document.getElementById('result').textContent =
+    '⭕ 正解';
+
+    var q = questions[index].question;
+
+    if(weakData[q] && weakData[q] > 0) {
+
+        weakData[q]--;
+
+     saveData();
+
+    }
+
+    } else {
+
+        document.getElementById('result').textContent =
+        '❌ 正解: ' + questions[index].answer;
+
+        var q = questions[index].question;
+
+        if(!weakData[q]) {
+            weakData[q] = 0;
+        }
+
+        weakData[q]++;
+
+
+    }
+
+    if(score > bestScore) {
+
+        bestScore = score;
+
+
+    }
+
+    saveHistory();
+
+    updateWeak();
+
+    updateScore();
+}
+
+
+function nextQuestion() {
+
+    var weakList = [];
+
+    for(var i = 0; i < questions.length; i++) {
+
+        var q = questions[i].question;
+
+        var miss = weakData[q] || 0;
+
+        var count = miss + 1;
+
+        for(var j = 0; j < count; j++) {
+
+            weakList.push(i);
+        }
+    }
+
+    var r =
+    Math.floor(Math.random() * weakList.length);
+
+    index = weakList[r];
+
+    showQuestion();
+
+    updateScore();
+}
+
+
+function saveHistory() {
+
+    historyData.unshift(
+        new Date().toLocaleString()
+        + '　'
+        + score
+        + '/'
+        + total
+    );
+
+    if(historyData.length > 10) {
+        historyData.pop();
+    }
+
+
+
+    showHistory();
+}
+
+
+function showHistory() {
+}
+
+function updateWeak() {
+}
+
+
+
+
+function updateScore() {
+
+    var rate = 0;
+
+    if(total > 0) {
+        rate = Math.round(score / total * 100);
+    }
+
+    document.getElementById('score').textContent =
+
+        (index + 1)
+        + ' / '
+        + questions.length
+        + '　正解率:'
+        + rate
+        + '%';
+
+    document.getElementById('best').textContent =
+
+        '最高点: '
+        + bestScore;
+}
+
+window.onload = function() {
+
+document.getElementById('checkBtn')
+.addEventListener('click', checkAnswer);
+
+document.getElementById('nextBtn')
+.addEventListener('click', nextQuestion);
+
+    loadData();
+
+    shuffleQuestions();
+
+    showQuestion();
+
+    updateScore();
+
+    showHistory();
+
+    updateWeak();
+};
+
+function saveData() {
+
+    try {
+
+        localStorage.setItem(
+            'bestScore',
+            bestScore
+        );
+
+        localStorage.setItem(
+            'weakData',
+            JSON.stringify(weakData)
+        );
+
+        localStorage.setItem(
+            'historyData',
+            JSON.stringify(historyData)
+        );
+
+    } catch(e) {
+
+        console.log('保存失敗');
+
+    }
+}
+
+function loadData() {
+
+    try {
+
+        var savedBest =
+        localStorage.getItem('bestScore');
+
+        if(savedBest) {
+
+            bestScore = Number(savedBest);
+
+        }
+
+        var savedWeak =
+        localStorage.getItem('weakData');
+
+        if(savedWeak) {
+
+            weakData =
+            JSON.parse(savedWeak);
+
+        }
+
+        var savedHistory =
+        localStorage.getItem('historyData');
+
+        if(savedHistory) {
+
+            historyData =
+            JSON.parse(savedHistory);
+
+        }
+
+    } catch(e) {
+
+        console.log('読込失敗');
+
+    }
+}
+
+
+
+
+</script>
+
+</body>
+</html>
